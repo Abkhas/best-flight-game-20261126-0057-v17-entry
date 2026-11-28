@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>CANYON LINE — Canyon Supply + Evacuation</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1a1208; overflow: hidden; }
+  #game { position: relative; width: 1280px; height: 800px; margin: 0 auto; }
+  #game canvas { display: block; width: 1280px; height: 800px; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-family: "Segoe UI", Arial, sans-serif; color: #fff; }
+  .hud > div { position: absolute; }
+  /* ONE deadline banner, top-centre. */
+  .deadline { top: 10px; left: 50%; transform: translateX(-50%); text-align: center;
+    background: rgba(90,30,8,.8); border: 2px solid #ffd75e; border-radius: 6px; padding: 5px 18px; white-space: nowrap; }
+  .deadline .dl-main { display: block; font-size: 27px; font-weight: 800; letter-spacing: 1px; color: #ffd75e; }
+  .deadline .dl-sub { display: block; font-size: 13px; font-weight: 700; color: #ffb0a0; letter-spacing: .5px; }
+  /* Stop checklist, top-left. */
+  .checklist { top: 10px; left: 12px; font-size: 13px; line-height: 1.5;
+    background: rgba(20,12,6,.55); padding: 6px 10px; border-radius: 5px; }
+  .checklist .chk-head { font-weight: 800; color: #ffd75e; font-size: 13px; }
+  .checklist .chk-line.active { color: #9fd8ff; font-weight: 700; }
+  /* Damage states, top-right. */
+  .damage { top: 10px; right: 12px; text-align: right; font-size: 13px; line-height: 1.5;
+    background: rgba(20,12,6,.55); padding: 6px 10px; border-radius: 5px; }
+  .damage .dmg-bad { color: #ff9a8a; font-weight: 700; }
+  .damage .dmg-fuel { color: #ffd75e; font-weight: 700; }
+  /* ONE decision panel, right-centre. */
+  .decision { top: 372px; right: 12px; width: 330px; font-size: 13px; line-height: 1.45;
+    background: rgba(40,18,6,.8); border: 1px solid #d8a05e; border-radius: 5px; padding: 7px 10px; }
+  .decision .dec-title { font-size: 16px; font-weight: 800; color: #ffd75e; letter-spacing: 1px; }
+  .decision .dec-opt { color: #ffeedd; font-weight: 700; }
+  .decision .dec-auto { color: #9fd8ff; font-weight: 700; font-size: 13px; }
+  /* ONE gold banner, lower third — the LARGEST text on the cover. */
+  .banner { bottom: 128px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+  .banner .bn-main { display: block; font-size: 29px; font-weight: 800; letter-spacing: .5px; color: #1a1200;
+    background: linear-gradient(#ffd75e, #f0b429); padding: 6px 18px; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  .banner .bn-sub { display: inline-block; margin-top: 5px; font-size: 15px; font-weight: 700; color: #ffeedd;
+    background: rgba(20,12,6,.6); padding: 3px 12px; border-radius: 4px; }
+  /* ONE radio line. */
+  .radio { bottom: 96px; left: 50%; transform: translateX(-50%); font-size: 14px; font-style: italic;
+    color: #ffeedd; background: rgba(20,12,6,.55); padding: 4px 12px; border-radius: 4px; white-space: nowrap; }
+  /* Speed / altitude tapes, edges. */
+  .tape { top: 300px; width: 54px; text-align: center; background: rgba(20,12,6,.6);
+    padding: 8px 0; border-radius: 5px; }
+  .tape-l { left: 10px; }
+  .tape-r { right: 10px; }
+  .tape .tval { font-size: 19px; font-weight: 800; color: #ffd75e; }
+  .tape .tlab { font-size: 11px; color: #ffe0b8; }
+  /* Bottom gauge row: precision line on top, gauges below. */
+  .gaugerow { bottom: 6px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; background: rgba(20,12,6,.62); padding: 5px 16px 4px; border-radius: 8px; }
+  .thinline { font-size: 12px; color: #9fd8ff; font-weight: 700; white-space: nowrap; }
+  .gaugeflex { display: flex; gap: 14px; align-items: flex-end; }
+  .gauge { width: 62px; text-align: center; }
+  .gauge .gval { font-size: 15px; font-weight: 800; color: #ffd75e; }
+  .gauge .glabel { font-size: 10px; color: #ffe0b8; letter-spacing: .5px; }
+  /* Board + title screens. */
+  .screen { position: absolute; inset: 0; font-family: "Segoe UI", Arial, sans-serif; color: #f2e8d8; }
+  .board { background: rgba(16, 10, 4, .94); padding: 34px 44px; }
+  .board-head { font-size: 26px; font-weight: 800; color: #ffd75e; letter-spacing: 1px; margin-bottom: 18px; }
+  .board-cols { display: flex; gap: 44px; }
+  .board-col { flex: 1; }
+  .board-title { font-size: 15px; font-weight: 800; color: #9fd8ff; margin-bottom: 8px; letter-spacing: 1px; }
+  .logline { font-size: 14px; line-height: 1.75; color: #e8dcc8; font-family: Consolas, monospace; }
+  .stat { font-size: 14px; line-height: 1.8; color: #d8c8a8; }
+  .stat b { color: #ffd75e; }
+  .board-foot { margin-top: 22px; font-size: 13px; color: #b09878; letter-spacing: 1px; }
+  .title { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: linear-gradient(rgba(20,10,2,.3), rgba(20,10,2,.55)); }
+  .title-main { font-size: 84px; font-weight: 900; letter-spacing: 6px; color: #fff;
+    text-shadow: 0 4px 24px rgba(0,0,0,.7); }
+  .title-sub { font-size: 22px; font-weight: 700; color: #ffd75e; letter-spacing: 3px; margin-top: 6px; }
+  .title-verbs { font-size: 17px; color: #ffeedd; letter-spacing: 2px; margin-top: 26px; }
+  .title-menu { font-size: 15px; color: #ffe0b8; margin-top: 34px; letter-spacing: 1px; }
+  .title-foot { font-size: 12px; color: #d8b890; margin-top: 60px; letter-spacing: 1px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="game"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
